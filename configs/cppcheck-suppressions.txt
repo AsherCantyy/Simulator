@@ -1,0 +1,6 @@
+# Expected: Stage 2 runs without compile_commands.json or ARM GCC sysroot headers
+missingIncludeSystem
+# Keep CI green when a suppression does not trigger on small PRs or the template repo
+unmatchedSuppression
+# Embedded C ISRs and STM32 HAL callbacks appear unused to host-side static analysis
+unusedFunction

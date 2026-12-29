@@ -1,0 +1,12 @@
+# Deterministic link checker config for Markdown documentation
+scheme = ["https", "http"]
+exclude_path = [".git", ".agents", "node_modules"]
+exclude = [
+  "^mailto:",
+  "example\\.com",
+  "example\\.invalid",
+]
+timeout = 10
+max_retries = 2
+no_progress = true
+include_verbatim = false

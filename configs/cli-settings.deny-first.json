@@ -1,0 +1,28 @@
+{
+  "allowNonWorkspaceAccess": false,
+  "permissions": {
+    "deny": [
+      "write_file(*.c)",
+      "write_file(*.h)",
+      "write_file(*.cpp)",
+      "write_file(*.hpp)",
+      "write_file(*.ioc)",
+      "write_file(*.ld)",
+      "write_file(*.s)",
+      "write_file(*.S)",
+      "write_file(*Makefile*)",
+      "write_file(*CMakeLists.txt)",
+      "write_file(*.cmake)",
+      "write_file(*CMakePresets.json)",
+      "write_file(*dvc.lock)",
+      "command(regex:(?i)^git\\s+push\\b.*)",
+      "command(regex:(?i)\\b(Remove-Item|rm\\s+-rf|Format-Volume)\\b.*)",
+      "mcp(*)"
+    ],
+    "ask": [
+      "write_file(*)",
+      "command(*)"
+    ],
+    "allow": []
+  }
+}

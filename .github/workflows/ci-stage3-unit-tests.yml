@@ -1,0 +1,44 @@
+name: CI Stage 3 - Host Unit Tests
+
+on:
+  pull_request: {}
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  host-unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5 # Fail-fast cap for headless Unity + CMock host tests
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Discover host unit test suites
+        id: discover
+        run: |
+          mapfile -t test_files < <(find test -type f -name 'test_*.c' 2>/dev/null)
+          echo "count=${#test_files[@]}" >> "$GITHUB_OUTPUT"
+          if [ "${#test_files[@]}" -eq 0 ]; then
+            echo "No host unit tests (test/**/test_*.c) found; skipping Ceedling run (template repo ready)."
+          else
+            echo "Found ${#test_files[@]} host unit test file(s)."
+          fi
+
+      - name: Set up Ruby for Ceedling
+        if: steps.discover.outputs.count != '0'
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3" # Ceedling 1.x requires Ruby 3+
+
+      - name: Install Ceedling (Unity + CMock)
+        if: steps.discover.outputs.count != '0'
+        run: |
+          gem install ceedling --no-document
+          ceedling version
+
+      - name: Run Unity + CMock host unit tests
+        if: steps.discover.outputs.count != '0'
+        run: ceedling test:all

@@ -1,0 +1,16 @@
+extends: existence
+message: "Avoid AI filler or unverified hype phrase '%s'; state concrete technical facts instead."
+ignorecase: true
+level: error
+tokens:
+  - '\bdelve\b'
+  - '\btapestry\b'
+  - '\bgame[- ]changer\b'
+  - '\bseamlessly\b'
+  - '\bcutting[- ]edge\b'
+  - '\brevolutionary\b'
+  - '\bin conclusion\b'
+  - '\bit is worth noting\b'
+  - '\bas an ai\b'
+  - '\bunlock the power of\b'
+  - '\bleverage the power of\b'

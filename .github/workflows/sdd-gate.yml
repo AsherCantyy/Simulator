@@ -1,0 +1,30 @@
+name: SDD Gate
+
+on:
+  pull_request:
+    paths:
+      - "docs/sdd/**"
+      - "scripts/validate_sdd.py"
+      - ".github/workflows/sdd-gate.yml"
+  push:
+    branches: [main]
+    paths:
+      - "docs/sdd/**"
+      - "scripts/validate_sdd.py"
+      - ".github/workflows/sdd-gate.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-sdd:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate SDD frontmatter and headings
+        run: python3 scripts/validate_sdd.py

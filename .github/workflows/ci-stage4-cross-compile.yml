@@ -1,0 +1,90 @@
+name: CI Stage 4 - Cross-Compile Build
+
+on:
+  pull_request: {}
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  cross-compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10 # Fail-fast cap for ARM GCC cross-compile and footprint gates
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Discover CMake firmware project
+        id: discover
+        run: |
+          if [ -f CMakeLists.txt ]; then
+            echo "has_cmake=true" >> "$GITHUB_OUTPUT"
+            echo "Found root CMakeLists.txt; running ARM GCC cross-compile stage."
+          else
+            echo "has_cmake=false" >> "$GITHUB_OUTPUT"
+            echo "No root CMakeLists.txt found; skipping ARM GCC build (template repo ready)."
+          fi
+
+      - name: Self-test footprint gate (template repo)
+        if: steps.discover.outputs.has_cmake != 'true'
+        run: |
+          printf '   text    data     bss     dec     hex filename\n  16384    1024    4096   21504    5400 firmware.elf\n' \
+            | python3 scripts/check_footprint.py --budget configs/footprint-budget.json
+
+      - name: Install CMake, Ninja, and ARM GCC
+        if: steps.discover.outputs.has_cmake == 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends cmake ninja-build gcc-arm-none-eabi binutils-arm-none-eabi
+          cmake --version
+          ninja --version
+          arm-none-eabi-gcc --version
+
+      - name: Configure and build with strict warnings
+        if: steps.discover.outputs.has_cmake == 'true'
+        env:
+          # Enforces -Wall -Wextra -Werror alongside CMake's target-level warning-as-error flag
+          CFLAGS: "-Wall -Wextra -Werror"
+          CXXFLAGS: "-Wall -Wextra -Werror"
+        run: |
+          toolchain_args=()
+          if [ -f cmake/arm-none-eabi-gcc.cmake ]; then
+            toolchain_args+=("-DCMAKE_TOOLCHAIN_FILE=cmake/arm-none-eabi-gcc.cmake")
+          fi
+          cmake -S . -B build/firmware -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_COMPILE_WARNING_AS_ERROR=ON \
+            -DCMAKE_EXE_LINKER_FLAGS_INIT="-Wl,-Map=${PWD}/build/firmware/firmware.map" \
+            "${toolchain_args[@]}"
+          cmake --build build/firmware --parallel
+
+      - name: Enforce linker map and Flash/RAM footprint gates
+        if: steps.discover.outputs.has_cmake == 'true'
+        run: |
+          elf_file=$(find build/firmware -maxdepth 2 -type f -name '*.elf' | head -n 1)
+          map_file=$(find build/firmware -maxdepth 2 -type f -name '*.map' | head -n 1)
+
+          if [ -z "$elf_file" ] || [ -z "$map_file" ]; then
+            echo "FAIL: Missing .elf ('$elf_file') or .map ('$map_file') under build/firmware" >&2
+            exit 1
+          fi
+          arm-none-eabi-size --format=berkeley "$elf_file" \
+            | python3 scripts/check_footprint.py \
+            --budget configs/footprint-budget.json \
+            --map-file "$map_file" \
+            --require-map
+
+      - name: Upload linker map artifact
+        if: steps.discover.outputs.has_cmake == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware-linker-map
+          path: build/firmware/**/*.map
+          retention-days: 14
