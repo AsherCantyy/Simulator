@@ -1,0 +1,25 @@
+#!/bin/sh
+# Injects required provenance trailers unless already present or in merge/squash.
+set -eu
+
+MSG_FILE="$1"
+COMMIT_SOURCE="${2:-}"
+
+# Skip automated merge/squash commits to avoid mangling generated messages
+case "$COMMIT_SOURCE" in
+  merge|squash) exit 0 ;;
+esac
+
+USER_NAME="$(git config user.name || true)"
+USER_EMAIL="$(git config user.email || true)"
+if [ -n "$USER_NAME" ] && [ -n "$USER_EMAIL" ]; then
+  SIGNOFF="$USER_NAME <$USER_EMAIL>"
+else
+  SIGNOFF="Human Owner <owner@example.invalid>"
+fi
+
+# Idempotently append trailers while respecting Git comment lines
+git interpret-trailers --in-place --if-exists doNothing \
+  --trailer "Assisted-by: Gemini (Neon/Helium)" \
+  --trailer "Signed-off-by: $SIGNOFF" \
+  "$MSG_FILE"

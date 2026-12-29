@@ -1,0 +1,73 @@
+name: CI Stage 7 - Tagged Release & Provenance
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build manifest for (e.g., v0.1.0)"
+        required: true
+        type: string
+      hil_report_path:
+        description: "Optional Stage 6 HIL sign-off report reference"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  # Least-privilege scopes for release upload and incremental SLSA L2-3 attestation
+  contents: write
+  attestations: write
+  id-token: write
+
+jobs:
+  release-provenance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compute SHA256SUMS.txt and release manifest
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+          COMMIT_SHA: ${{ github.sha }}
+          HIL_REPORT_REF: ${{ inputs.hil_report_path }}
+        run: |
+          mkdir -p dist
+          mapfile -t built < <(find build/firmware -maxdepth 2 -type f \( -name '*.elf' -o -name '*.bin' -o -name '*.map' \) 2>/dev/null | sort)
+          if [ "${#built[@]}" -eq 0 ]; then
+            echo "No built firmware artifacts found; using README.md as template manifest target."
+            built=("docs/release/README.md")
+          fi
+          sha256sum "${built[@]}" > dist/SHA256SUMS.txt
+          python3 scripts/generate_release_manifest.py \
+            --tag "$RELEASE_TAG" \
+            --commit-sha "$COMMIT_SHA" \
+            --hil-report "$HIL_REPORT_REF" \
+            --artifacts "${built[@]}" \
+            --output dist/release-manifest.json
+
+      - name: Provenance attestation placeholder (incremental SLSA L2-3)
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          echo "SLSA L2-3 attestation placeholder for tag '$RELEASE_TAG'."
+          echo "Enable actions/attest-build-provenance when cutting live firmware releases."
+          echo "Full OIDC / SLSA Level 4 machinery remains deferred (Back Burner)."
+
+      - name: Upload checksums and release manifest artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-manifest-bundle
+          path: |
+            dist/SHA256SUMS.txt
+            dist/release-manifest.json
+          retention-days: 30

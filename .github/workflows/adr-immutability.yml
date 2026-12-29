@@ -1,0 +1,36 @@
+name: ADR Immutability Gate
+
+on:
+  pull_request:
+    paths:
+      - "docs/adr/**"
+      - "scripts/check_adr_immutability.py"
+      - ".github/workflows/adr-immutability.yml"
+  push:
+    branches: [main]
+    paths:
+      - "docs/adr/**"
+      - "scripts/check_adr_immutability.py"
+      - ".github/workflows/adr-immutability.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  adr-immutability:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository with history
+        uses: actions/checkout@v4
+        with:
+          # Full history required so git diff can compare base..head
+          fetch-depth: 0
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate ADR format and enforce immutability
+        env:
+          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: python3 scripts/check_adr_immutability.py --base "$BASE_SHA" --head "$HEAD_SHA"

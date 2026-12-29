@@ -1,0 +1,46 @@
+name: CI Stage 1 - Lint
+
+on:
+  pull_request: {}
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lint-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Evaluate [skip-lint-override] policy
+        id: override
+        env:
+          PR_TEXT: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          HEAD_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          result=$(printf '%s\n%s\n%s\n' "$PR_TEXT" "$PR_BODY" "$HEAD_MSG" | python3 scripts/check_lint_override.py)
+          echo "status=$result" >> "$GITHUB_OUTPUT"
+      - name: Run markdownlint-cli2
+        if: steps.override.outputs.status != 'OVERRIDE=true'
+        uses: DavidAnson/markdownlint-cli2-action@v18
+        with:
+          config: .markdownlint-cli2.jsonc
+      - name: Run Vale doc-slop check
+        if: steps.override.outputs.status != 'OVERRIDE=true'
+        uses: errata-ai/vale-action@reviewdog
+        with:
+          files: "."
+          reporter: github-check
+      - name: Run Lychee link checker
+        if: steps.override.outputs.status != 'OVERRIDE=true'
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: --config .lychee.toml "**/*.md"

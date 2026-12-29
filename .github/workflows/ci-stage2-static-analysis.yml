@@ -1,0 +1,58 @@
+name: CI Stage 2 - Static Analysis
+
+on:
+  pull_request: {}
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  static-analysis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5 # Fail-fast cap for cppcheck-only analysis (no clang-tidy)
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install cppcheck
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends cppcheck
+          cppcheck --version
+
+      - name: Run cppcheck with MISRA C addon
+        run: |
+          # Exclude vendor STM32 HAL/CMSIS, build outputs, and unit-test directories
+          mapfile -t c_files < <(find . -type f -name '*.c' \
+            -not -path './.git/*' \
+            -not -path './Drivers/*' \
+            -not -path './Middlewares/*' \
+            -not -path './build/*' \
+            -not -path './cmake-build-*/*' \
+            -not -path './test/*')
+
+          if [ "${#c_files[@]}" -eq 0 ]; then
+            echo "No C source files found; skipping cppcheck scan (template repo ready)."
+            exit 0
+          fi
+
+          # Attach standard project header directories only when present
+          inc_args=()
+          for dir in Inc Core/Inc include src; do
+            [ -d "$dir" ] && inc_args+=("-I$dir")
+          done
+
+          # --platform=unix32 matches 32-bit STM32 Cortex-M ILP32 integer/pointer widths
+          cppcheck \
+            --enable=warning,style,performance,portability \
+            --std=c11 \
+            --language=c \
+            --platform=unix32 \
+            --inline-suppr \
+            --error-exitcode=1 \
+            --addon=configs/misra.json \
+            --suppressions-list=configs/cppcheck-suppressions.txt \
+            "${inc_args[@]}" \
+            "${c_files[@]}"

@@ -1,0 +1,52 @@
+#!/bin/sh
+# Blocks staged edits to protected firmware/build files and immutable ADRs.
+set -eu
+
+PROTECTED_RE='(\.(c|h|cpp|hpp|ioc|ld|s|S|cmake)$|(^|/)(Makefile|CMakeLists\.txt|CMakePresets\.json|dvc\.lock)$)'
+BLOCKED_PROTECTED=""
+BLOCKED_ADR=""
+
+check_path() {
+  TARGET_STATUS="$1"
+  TARGET_PATH="$2"
+  [ -z "$TARGET_PATH" ] && return 0
+
+  # Block edits/deletes/renames on existing ADRs; new ADRs (A) are allowed
+  case "$TARGET_PATH" in
+    docs/adr/*.md)
+      case "$TARGET_STATUS" in
+        A*) ;;
+        *) BLOCKED_ADR="${BLOCKED_ADR}  - [${TARGET_STATUS}] ${TARGET_PATH}\n" ;;
+      esac
+      ;;
+  esac
+
+  # Require explicit human env override before committing protected files
+  if [ "${ALLOW_PROTECTED_COMMIT:-0}" != "1" ]; then
+    if printf '%s\n' "$TARGET_PATH" | grep -Eq "$PROTECTED_RE"; then
+      BLOCKED_PROTECTED="${BLOCKED_PROTECTED}  - [${TARGET_STATUS}] ${TARGET_PATH}\n"
+    fi
+  fi
+}
+
+# Heredoc avoids POSIX pipe subshells so accumulated error strings persist
+while IFS="$(printf '\t')" read -r STATUS FILE_PATH EXTRA_PATH; do
+  [ -z "$STATUS" ] && continue
+  check_path "$STATUS" "$FILE_PATH"
+  check_path "$STATUS" "$EXTRA_PATH"
+done <<EOF
+$(git diff --cached --name-status)
+EOF
+
+if [ -n "$BLOCKED_ADR" ]; then
+  printf 'ERROR: Immutable ADR modification blocked (supersede with a new ADR instead):\n%b' "$BLOCKED_ADR" >&2
+  exit 1
+fi
+
+if [ -n "$BLOCKED_PROTECTED" ]; then
+  printf 'ERROR: Protected build/firmware/provenance file(s) staged:\n%b' "$BLOCKED_PROTECTED" >&2
+  printf 'Hint: For intentional human-owned commits, re-run with ALLOW_PROTECTED_COMMIT=1.\n' >&2
+  exit 1
+fi
+
+exit 0

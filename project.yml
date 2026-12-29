@@ -1,0 +1,48 @@
+:project:
+  :build_root: build/test # Isolates host test artifacts from STM32 firmware builds
+  :use_mocks: TRUE
+  :use_exceptions: FALSE
+  :test_file_prefix: test_
+
+:paths:
+  :test:
+    - +:test/**
+    - -:test/support # Holds HAL boundary stub headers rather than executable test suites
+  :source:
+    - . # Simulator flat root-level .c files (keep existing firmware files in place)
+  :include:
+    - . # Simulator flat root-level .h files (keep existing firmware headers in place)
+  :support:
+    - test/support
+
+:defines:
+  :test:
+    - UNITY_INCLUDE_DOUBLE # Enables double-precision assertions for sensor/kinematics math
+    - HOST_UNIT_TEST # Guards target-only STM32 registers or inline assembly
+
+:cmock:
+  :mock_prefix: mock_
+  :when_no_prototypes: :warn
+  :enforce_strict_ordering: TRUE # Catches out-of-order HAL SPI/I2C/PWM call sequences
+  :plugins:
+    - :ignore
+    - :ignore_arg
+    - :callback
+    - :expect_any_args
+  :treat_as:
+    uint8: HEX8
+    uint16: HEX16
+    uint32: UINT32
+    int8: INT8
+
+:flags:
+  :test:
+    :compile:
+      :*:
+        - -Wall
+        - -Wextra # Keeps generated CMock code from tripping -Werror on unused params
+
+:plugins:
+  :load_paths: []
+  :enabled:
+    - report_tests_pretty_stdout

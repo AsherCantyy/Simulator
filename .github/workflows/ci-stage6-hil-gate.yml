@@ -1,0 +1,30 @@
+name: CI Stage 6 - Manual HIL Gate
+
+on:
+  workflow_dispatch:
+    inputs:
+      hil_report_path:
+        description: "Path to completed HIL bench report (docs/hil/runs/HIL-*.md)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  hil-signoff-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify completed HIL bench sign-off artifacts
+        env:
+          HIL_REPORT_PATH: ${{ inputs.hil_report_path }}
+        run: python scripts/check_hil_artifacts.py --file "$HIL_REPORT_PATH"

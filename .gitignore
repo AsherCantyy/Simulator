@@ -1,0 +1,18 @@
+# Build outputs (STM32 / CMake / Ceedling)
+build/
+*.o
+*.d
+*.elf
+*.bin
+*.hex
+*.map
+*.list
+
+# Python
+__pycache__/
+*.pyc
+
+# IDE / OS
+.idea/
+*.user
+.DS_Store
