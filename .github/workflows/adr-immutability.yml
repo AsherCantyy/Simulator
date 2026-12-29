@@ -1,17 +1,9 @@
 name: ADR Immutability Gate
 
 on:
-  pull_request:
-    paths:
-      - "docs/adr/**"
-      - "scripts/check_adr_immutability.py"
-      - ".github/workflows/adr-immutability.yml"
+  pull_request: {}
   push:
     branches: [main]
-    paths:
-      - "docs/adr/**"
-      - "scripts/check_adr_immutability.py"
-      - ".github/workflows/adr-immutability.yml"
 
 permissions:
   contents: read

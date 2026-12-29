@@ -1,17 +1,9 @@
 name: SDD Gate
 
 on:
-  pull_request:
-    paths:
-      - "docs/sdd/**"
-      - "scripts/validate_sdd.py"
-      - ".github/workflows/sdd-gate.yml"
+  pull_request: {}
   push:
     branches: [main]
-    paths:
-      - "docs/sdd/**"
-      - "scripts/validate_sdd.py"
-      - ".github/workflows/sdd-gate.yml"
 
 permissions:
   contents: read
