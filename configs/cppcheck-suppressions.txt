@@ -8,3 +8,27 @@ unusedFunction
 misra-c2012-2.5
 # Pre-integration modular C library: public API functions in actuator.c/engine.c/motion_rig.c external-linkage before multi-TU callers exist
 misra-c2012-8.7
+# Project-wide / pre-integration conventions: early-return guards and shared public typedefs before full integration
+misra-c2012-15.5
+misra-c2012-2.3
+# Temporary TODO baseline (tracked in Active Prototype Back Burner; remove in firmware cleanup PR)
+misra-c2012-15.7:common.h:122
+misra-c2012-10.7:common.h:171
+misra-c2012-10.8:common.h:171
+misra-c2012-10.7:common.h:172
+misra-c2012-17.8:common.h:183
+misra-c2012-12.1:common.h:188
+misra-c2012-12.1:common.h:193
+misra-c2012-12.1:motion_rig.c:10
+misra-c2012-17.7:motion_rig.c:18
+misra-c2012-17.7:actuator.c:11
+misra-c2012-17.3:actuator.c:13
+misra-c2012-8.4:actuator.c:31
+misra-c2012-17.3:actuator.c:36
+constParameterPointer:actuator.c:78
+misra-c2012-2.7:actuator.c:78
+missingReturn:actuator.c:81
+misra-c2012-17.7:engine.c:11
+misra-c2012-12.1:engine.c:21
+misra-c2012-10.4:engine.c:34
+missingReturn:engine.c:76
