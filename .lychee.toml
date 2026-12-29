@@ -1,5 +1,5 @@
 # Deterministic link checker config for Markdown documentation
-scheme = ["https", "http"]
+scheme = ["https", "http", "file"]
 exclude_path = [".git", ".agents", "node_modules"]
 exclude = [
   "^mailto:",

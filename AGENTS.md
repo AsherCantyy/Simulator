@@ -51,13 +51,13 @@ Do not preload deep specifications into context. Read only the reference matchin
 
 | Path | Scope & Purpose | Rollout Stage |
 |---|---|---|
-| `docs/sdd/` | Spec-Driven Development templates (6 required fields, 3-tier decision rights) | Phase 1.3 |
-| `.githooks/` | Local `prepare-commit-msg` & protected-file guardrails | Phase 1.4 |
-| `docs/adr/` | Immutable, supersede-only Architecture Decision Records | Phase 2.1 |
+| [`docs/sdd/`](docs/sdd/README.md) | Spec-Driven Development templates (6 required fields, 3-tier decision rights) | Phase 1.3 |
+| [`.githooks/`](.githooks/README.md) | Local `prepare-commit-msg` & protected-file guardrails | Phase 1.4 |
+| [`docs/adr/`](docs/adr/README.md) | Immutable, supersede-only Architecture Decision Records | Phase 2.1 |
 | `.github/workflows/` | Fail-fast CI pipeline (Stages 1-4, Stage 6, Stage 7) | Phase 3 |
-| `test/` | Headless host unit tests (Unity + CMock; `project.yml` targets `.`) | Phase 3 (Stage 3) |
-| `docs/hil/` | Manual HIL bench verification checklist & artifact capture template | Phase 3 (Stage 6) |
-| `docs/release/` | Release manifest & checksum notes | Phase 3 (Stage 7) |
+| [`test/`](test/README.md) | Headless host unit tests (Unity + CMock; `project.yml` targets `.`) | Phase 3 (Stage 3) |
+| [`docs/hil/`](docs/hil/README.md) | Manual HIL bench verification checklist & artifact capture template | Phase 3 (Stage 6) |
+| [`docs/release/`](docs/release/README.md) | Release manifest & checksum notes | Phase 3 (Stage 7) |
 | `configs/` | Static-analysis, deny-first, and footprint budget configs (MCU TBD) | Phase 3 |
 
 *Note: DVC provenance (`.dvc/`, `dvc.yaml`, `dvc.lock`, `docs/dvc/`) is deferred and intentionally omitted.*

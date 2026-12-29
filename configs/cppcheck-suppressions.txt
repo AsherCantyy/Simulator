@@ -4,3 +4,7 @@ missingIncludeSystem
 unmatchedSuppression
 # Embedded C ISRs and STM32 HAL callbacks appear unused to host-side static analysis
 unusedFunction
+# Pre-integration modular C library: public macros in common.h/actuator.h/engine.h unused until main.c integration
+misra-c2012-2.5
+# Pre-integration modular C library: public API functions in actuator.c/engine.c/motion_rig.c external-linkage before multi-TU callers exist
+misra-c2012-8.7
